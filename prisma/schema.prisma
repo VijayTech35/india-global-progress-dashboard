@@ -1,0 +1,78 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Category {
+  id          String      @id @default(uuid())
+  name        String      @unique
+  slug        String      @unique
+  icon        String?
+  description String?
+  indicators  Indicator[]
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+}
+
+model Country {
+  id          String           @id @default(uuid())
+  name        String           @unique
+  code        String           @unique
+  region      String?
+  population  Int?
+  flag        String?
+  indicators  IndicatorValue[]
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+}
+
+model Indicator {
+  id             String           @id @default(uuid())
+  name           String
+  slug           String           @unique
+  categoryId     String
+  category       Category         @relation(fields: [categoryId], references: [id])
+  sourceOrg      String
+  sourceUrl      String
+  methodology    String?
+  unit           String?
+  description    String?
+  higherIsBetter Boolean          @default(true)
+  values         IndicatorValue[]
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+
+  @@index([categoryId])
+}
+
+model IndicatorValue {
+  id             String    @id @default(uuid())
+  indicatorId    String
+  indicator      Indicator @relation(fields: [indicatorId], references: [id])
+  countryId      String
+  country        Country   @relation(fields: [countryId], references: [id])
+  rank           Int?
+  score          Float?
+  year           Int
+  confidence     String    @default("official")
+  lastUpdated    String?
+  notes          String?
+  createdAt      DateTime  @default(now())
+
+  @@unique([indicatorId, countryId, year])
+  @@index([indicatorId])
+  @@index([countryId])
+}
+
+model AiInsight {
+  id          String   @id @default(uuid())
+  indicatorId String
+  insight     String
+  sources     String
+  generatedAt DateTime @default(now())
+  expiresAt   DateTime?
+}

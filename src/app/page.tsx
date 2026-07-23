@@ -1,65 +1,204 @@
-import Image from "next/image";
+import { Suspense } from "react";
+import Link from "next/link";
+import { prisma } from "@/lib/db";
+import { HeroStats } from "@/components/dashboard/HeroStats";
+import { CategoryCard } from "@/components/dashboard/CategoryCard";
+import { ArrowRight, Globe, BarChart3, Users, Scale } from "lucide-react";
 
-export default function Home() {
+function SkeletonHero() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <section className="relative w-full overflow-hidden rounded-2xl border border-horizon/40 bg-panel px-8 py-14 md:px-14 md:py-20">
+      <div className="animate-pulse space-y-4">
+        <div className="h-4 w-24 rounded-full bg-horizon/60" />
+        <div className="h-10 w-3/4 rounded-lg bg-horizon/40" />
+        <div className="h-6 w-48 rounded-lg bg-horizon/40" />
+        <div className="mt-8 h-1 w-full rounded-full bg-horizon/30" />
+      </div>
+    </section>
+  );
+}
+
+function SkeletonCategoryGrid() {
+  return (
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+      {Array.from({ length: 10 }).map((_, i) => (
+        <div
+          key={i}
+          className="animate-pulse rounded-xl border border-horizon/40 bg-panel p-6"
+        >
+          <div className="flex items-start justify-between">
+            <div className="h-10 w-10 rounded-lg bg-horizon/60" />
+            <div className="h-4 w-8 rounded bg-horizon/40" />
+          </div>
+          <div className="mt-4 h-5 w-3/4 rounded bg-horizon/40" />
+          <div className="mt-2 h-4 w-full rounded bg-horizon/30" />
+          <div className="mt-5 border-t border-horizon/40 pt-4">
+            <div className="h-8 w-16 rounded bg-horizon/40" />
+          </div>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
+      ))}
     </div>
+  );
+}
+
+async function fetchCategories() {
+  const categories = await prisma.category.findMany({
+    include: {
+      indicators: {
+        include: {
+          values: {
+            where: { country: { code: "IN" } },
+            orderBy: { year: "desc" },
+            take: 1,
+          },
+        },
+      },
+    },
+    orderBy: { name: "asc" },
+  });
+
+  return categories.map((cat) => {
+    const ranks = cat.indicators
+      .flatMap((ind) => ind.values.map((v) => v.rank).filter((r): r is number => r !== null));
+    const avgRank = ranks.length > 0 ? Math.round(ranks.reduce((a, b) => a + b, 0) / ranks.length) : 0;
+    return {
+      name: cat.name,
+      slug: cat.slug,
+      icon: cat.icon ?? "globe",
+      description: cat.description ?? "",
+      avgRank,
+      indicatorCount: cat.indicators.length,
+      trend: "flat" as const,
+    };
+  });
+}
+
+function QuickStatCard({
+  label,
+  rank,
+  icon,
+}: {
+  label: string;
+  rank: number;
+  icon: React.ReactNode;
+}) {
+  return (
+    <div className="flex items-center gap-3 rounded-xl border border-horizon/40 bg-panel px-4 py-3">
+      <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-horizon/60">
+        {icon}
+      </div>
+      <div>
+        <span className="font-heading text-xl font-bold text-saffron">
+          #{rank}
+        </span>
+        <p className="text-xs text-paper-muted">{label}</p>
+      </div>
+    </div>
+  );
+}
+
+async function CategoriesSection() {
+  const categories = await fetchCategories();
+
+  return (
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+      {categories.map((cat) => (
+        <CategoryCard key={cat.slug} {...cat} />
+      ))}
+    </div>
+  );
+}
+
+export default function HomePage() {
+  return (
+    <>
+      <main className="flex-1">
+        <section className="mx-auto max-w-7xl px-6 py-12 md:py-16">
+          <div className="mb-4">
+            <span className="inline-block rounded-full bg-saffron/10 px-3 py-1 text-xs font-medium text-saffron">
+              India&apos;s Global Progress Dashboard
+            </span>
+          </div>
+
+          <h1 className="max-w-3xl font-heading text-3xl font-bold tracking-tight text-paper md:text-5xl">
+            Where does India stand in the world?
+          </h1>
+          <p className="mt-4 max-w-2xl text-lg leading-relaxed text-paper-muted">
+            Explore how India ranks against the world across economy, society, governance, technology, education, healthcare, and more.
+          </p>
+
+          <Suspense fallback={<SkeletonHero />}>
+            <div className="mt-10">
+              <HeroStats
+                rank={134}
+                score={0.644}
+                indicatorName="Human Development Index"
+                category="Development"
+              />
+            </div>
+          </Suspense>
+        </section>
+
+        <section className="mx-auto max-w-7xl px-6 pb-16">
+          <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <QuickStatCard
+              label="GDP (Nominal)"
+              rank={5}
+              icon={<BarChart3 className="h-4 w-4 text-saffron" />}
+            />
+            <QuickStatCard
+              label="Human Development"
+              rank={134}
+              icon={<Users className="h-4 w-4 text-saffron" />}
+            />
+            <QuickStatCard
+              label="Gender Inequality"
+              rank={39}
+              icon={<Scale className="h-4 w-4 text-saffron" />}
+            />
+            <QuickStatCard
+              label="Democracy Index"
+              rank={41}
+              icon={<Globe className="h-4 w-4 text-saffron" />}
+            />
+          </div>
+        </section>
+
+        <section className="mx-auto max-w-7xl px-6 pb-20">
+          <div className="mb-8 flex items-end justify-between">
+            <div>
+              <h2 className="font-heading text-2xl font-bold text-paper">
+                Explore by Category
+              </h2>
+              <p className="mt-1 text-sm text-paper-muted">
+                10 thematic areas covering India&apos;s global positioning
+              </p>
+            </div>
+          </div>
+
+          <Suspense fallback={<SkeletonCategoryGrid />}>
+            <CategoriesSection />
+          </Suspense>
+        </section>
+
+        <section className="mx-auto max-w-7xl px-6 pb-20">
+          <div className="rounded-2xl border border-horizon/40 bg-panel p-8 text-center md:p-12">
+            <h2 className="font-heading text-2xl font-bold text-paper md:text-3xl">
+              Dive deeper into the data
+            </h2>
+            <p className="mx-auto mt-3 max-w-lg text-sm text-paper-muted">
+              Browse all indicators, compare countries, and track trends across every dimension of India&apos;s progress.
+            </p>
+            <Link
+              href="/dashboard"
+              className="mt-8 inline-flex items-center gap-2 rounded-xl bg-saffron px-6 py-3 font-heading text-sm font-semibold text-ink transition-colors hover:bg-saffron/90"
+            >
+              Explore All Indicators
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+          </div>
+        </section>
+      </main>
+    </>
   );
 }
