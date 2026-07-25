@@ -3,6 +3,8 @@
 import { useState, useEffect, use } from "react";
 import { motion } from "framer-motion";
 import Link from "next/link";
+import { usePageTitle } from "@/lib/hooks/usePageTitle";
+import { useChartColors } from "@/lib/hooks/useChartColors";
 import {
   LineChart,
   Line,
@@ -12,15 +14,37 @@ import {
   ResponsiveContainer,
 } from "recharts";
 import { cn } from "@/lib/utils";
+import { ScrollReveal } from "@/components/shared/ScrollReveal";
+import { InsightPanel } from "@/components/ai/InsightPanel";
+import { SourceBadge } from "@/components/shared/SourceBadge";
+import { ConfidenceIndicator } from "@/components/shared/ConfidenceIndicator";
+import { AnimatedNumber } from "@/components/shared/AnimatedNumber";
+import { CountryFlag } from "@/components/shared/CountryFlag";
+import { WatchlistButton } from "@/components/shared/WatchlistButton";
+import { ShareEmbed } from "@/components/shared/ShareEmbed";
+import { PdfExportButton } from "@/components/shared/PdfExportButton";
+import { CsvExportButton } from "@/components/shared/CsvExportButton";
+import { SocialShare } from "@/components/shared/SocialShare";
+import { YearSelector } from "@/components/shared/YearSelector";
+import { Breadcrumb } from "@/components/shared/Breadcrumb";
+import { ScoreBar } from "@/components/shared/ScoreBar";
+import { EmbedBuilder } from "@/components/shared/EmbedBuilder";
+import { AnnotationLayer } from "@/components/shared/AnnotationLayer";
+import { exportIndicatorPdf } from "@/lib/pdf";
+import { exportIndicatorCsv } from "@/lib/csv";
+import { ArrowLeft, BarChart3, ExternalLink } from "lucide-react";
 
 interface IndicatorDetail {
   slug: string;
   name: string;
   description: string;
   methodology: string;
-  source: string;
+  sourceOrg: string;
   sourceUrl: string;
-  confidence: "high" | "medium" | "low";
+  unit: string;
+  category: string;
+  higherIsBetter: boolean;
+  confidence: string;
   india: {
     rank: number | null;
     score: number | null;
@@ -28,30 +52,17 @@ interface IndicatorDetail {
   rankings: Array<{
     code: string;
     name: string;
-    rank: number;
+    rank: number | null;
+    score: number | null;
+    confidence: string;
+  }>;
+  years: number[];
+  selectedYear: number;
+  historical: Array<{
+    year: number;
     score: number | null;
   }>;
 }
-
-const MOCK_HISTORICAL = [
-  { year: "2020", score: 62.4 },
-  { year: "2021", score: 63.1 },
-  { year: "2022", score: 64.8 },
-  { year: "2023", score: 65.9 },
-  { year: "2024", score: 67.2 },
-];
-
-const CONFIDENCE_COLORS: Record<string, string> = {
-  high: "text-emerald",
-  medium: "text-saffron",
-  low: "text-signal-red",
-};
-
-const CONFIDENCE_BG: Record<string, string> = {
-  high: "bg-emerald/15",
-  medium: "bg-saffron/15",
-  low: "bg-signal-red/15",
-};
 
 export default function IndicatorPage({
   params,
@@ -61,21 +72,51 @@ export default function IndicatorPage({
   const resolvedParams = use(params);
   const [data, setData] = useState<IndicatorDetail | null>(null);
   const [loading, setLoading] = useState(true);
+  const [selectedYear, setSelectedYear] = useState<number | null>(null);
+  const [similarIndicators, setSimilarIndicators] = useState<Array<{ slug: string; name: string; rank: number | null; score: number | null; category: string }>>([]);
+  const chartColors = useChartColors();
+
+  usePageTitle(data?.name);
 
   useEffect(() => {
     setLoading(true);
-    fetch(`/api/indicators/${resolvedParams.slug}`)
+    const yearQuery = selectedYear ? `?year=${selectedYear}` : "";
+    fetch(`/api/indicators/${resolvedParams.slug}${yearQuery}`)
       .then((r) => r.json())
       .then((d: IndicatorDetail) => {
         setData(d);
+        if (!selectedYear && d.selectedYear) setSelectedYear(d.selectedYear);
         setLoading(false);
       })
       .catch(() => setLoading(false));
-  }, [resolvedParams.slug]);
+  }, [resolvedParams.slug, selectedYear]);
+
+  useEffect(() => {
+    if (!data?.category) return;
+    fetch("/api/indicators")
+      .then((r) => r.json())
+      .then((cats) => {
+        const cat = cats.find((c: any) => c.name === data.category);
+        if (cat) {
+          const sim = cat.indicators
+            .filter((ind: any) => ind.slug !== data.slug)
+            .slice(0, 3)
+            .map((ind: any) => ({
+              slug: ind.slug,
+              name: ind.name,
+              rank: ind.values?.[0]?.rank ?? null,
+              score: ind.values?.[0]?.score ?? null,
+              category: cat.name,
+            }));
+          setSimilarIndicators(sim);
+        }
+      })
+      .catch(() => {});
+  }, [data?.category, data?.slug]);
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-ink">
+      <div className="flex min-h-screen items-center justify-center">
         <div className="h-8 w-8 animate-spin rounded-full border-2 border-saffron border-t-transparent" />
       </div>
     );
@@ -83,10 +124,10 @@ export default function IndicatorPage({
 
   if (!data) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-ink text-paper">
+      <div className="flex min-h-screen flex-col items-center justify-center text-paper">
         <p className="text-lg">Indicator not found</p>
         <Link
-          href="/map"
+          href="/dashboard"
           className="mt-4 text-sm text-saffron hover:underline"
         >
           Back to Dashboard
@@ -95,161 +136,220 @@ export default function IndicatorPage({
     );
   }
 
+  const chartData = data.historical.map((h) => ({
+    year: String(h.year),
+    score: h.score,
+  }));
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4 }}
-      className="min-h-screen bg-ink"
+      className="relative z-10"
     >
       <div className="mx-auto max-w-5xl px-4 py-8 lg:px-8">
-        <Link
-          href="/map"
-          className="mb-6 inline-flex items-center gap-1.5 text-sm text-paper/40 transition hover:text-saffron"
-        >
-          <svg
-            className="h-4 w-4"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-              d="M15 19l-7-7 7-7"
-            />
-          </svg>
-          Back to Dashboard
-        </Link>
+        <Breadcrumb
+          items={[
+            { label: "Dashboard", href: "/dashboard" },
+            { label: data.category, href: `/dashboard?category=${data.category.toLowerCase()}` },
+            { label: data.name },
+          ]}
+        />
 
         <div className="mb-8">
-          <h1 className="text-3xl font-bold text-paper">{data.name}</h1>
-          <p className="mt-2 max-w-3xl text-sm leading-relaxed text-paper/60">
-            {data.description}
-          </p>
-        </div>
-
-        <div className="mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="rounded-xl border border-saffron/30 bg-saffron/5 p-5">
-            <p className="text-xs uppercase tracking-wider text-saffron/70">
-              India&apos;s Rank
-            </p>
-            <p className="mt-1 text-3xl font-bold text-saffron">
-              {data.india.rank != null ? `#${data.india.rank}` : "N/A"}
-            </p>
-          </div>
-          <div className="rounded-xl border border-emerald/30 bg-emerald/5 p-5">
-            <p className="text-xs uppercase tracking-wider text-emerald/70">
-              India&apos;s Score
-            </p>
-            <p className="mt-1 text-3xl font-bold text-emerald">
-              {data.india.score != null ? data.india.score.toFixed(1) : "N/A"}
-            </p>
-          </div>
-          <div className="rounded-xl border border-horizon bg-panel p-5">
-            <p className="text-xs uppercase tracking-wider text-paper/40">
-              Source
-            </p>
-            <p className="mt-1 text-sm font-medium text-paper">
-              {data.source}
-            </p>
-            {data.sourceUrl && (
-              <a
-                href={data.sourceUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="mt-1 inline-block text-xs text-saffron hover:underline"
-              >
-                View Source ↗
-              </a>
-            )}
-          </div>
-          <div className="rounded-xl border border-horizon bg-panel p-5">
-            <p className="text-xs uppercase tracking-wider text-paper/40">
-              Confidence
-            </p>
-            <div className="mt-2 flex items-center gap-2">
-              <span
-                className={cn(
-                  "inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium",
-                  CONFIDENCE_BG[data.confidence],
-                  CONFIDENCE_COLORS[data.confidence]
-                )}
-              >
-                <span
-                  className={cn(
-                    "h-1.5 w-1.5 rounded-full",
-                    data.confidence === "high"
-                      ? "bg-emerald"
-                      : data.confidence === "medium"
-                      ? "bg-saffron"
-                      : "bg-signal-red"
-                  )}
+          <div className="flex items-start justify-between gap-4">
+            <div className="flex-1">
+              <h1 className="type-section text-paper">{data.name}</h1>
+              <p className="mt-3 max-w-3xl text-sm leading-relaxed text-paper-muted">
+                {data.description}
+              </p>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <WatchlistButton slug={data.slug} />
+              {data.years.length > 1 && (
+                <YearSelector
+                  years={data.years}
+                  selected={selectedYear ?? data.selectedYear}
+                  onChange={setSelectedYear}
                 />
-                {data.confidence.charAt(0).toUpperCase() +
-                  data.confidence.slice(1)}
-              </span>
+              )}
+              <SocialShare
+                url={typeof window !== "undefined" ? window.location.href : ""}
+                title={data.name}
+              />
+              <ShareEmbed
+                url={typeof window !== "undefined" ? window.location.href : ""}
+                title={data.name}
+              />
+              <EmbedBuilder
+                url={typeof window !== "undefined" ? window.location.href : ""}
+                title={data.name}
+              />
+              <CsvExportButton
+                onClick={() =>
+                  exportIndicatorCsv({
+                    name: data.name,
+                    category: data.category,
+                    unit: data.unit,
+                    sourceOrg: data.sourceOrg,
+                    higherIsBetter: data.higherIsBetter,
+                    india: data.india,
+                    rankings: data.rankings.map((r) => ({
+                      iso: r.code,
+                      country: r.name,
+                      rank: r.rank ?? 0,
+                      score: r.score ?? 0,
+                    })),
+                  })
+                }
+                size="sm"
+              />
+              <PdfExportButton
+                onClick={() =>
+                  exportIndicatorPdf({
+                    name: data.name,
+                    slug: data.slug,
+                    category: data.category,
+                    unit: data.unit,
+                    sourceOrg: data.sourceOrg,
+                    higherIsBetter: data.higherIsBetter,
+                    india: data.india,
+                    rankings: data.rankings.map((r) => ({
+                      iso: r.code,
+                      country: r.name,
+                      rank: r.rank ?? 0,
+                      score: r.score ?? 0,
+                    })),
+                  })
+                }
+                size="sm"
+              />
             </div>
           </div>
         </div>
 
-        <div className="mb-8 rounded-xl border border-horizon bg-panel p-6">
-          <h2 className="mb-4 text-lg font-semibold text-paper">
-            Historical Trend
-          </h2>
-          <div className="h-64">
-            <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={MOCK_HISTORICAL}>
-                <XAxis
-                  dataKey="year"
-                  stroke="#1C2B45"
-                  tick={{ fill: "#F5F1E8", fontSize: 12 }}
-                />
-                <YAxis
-                  stroke="#1C2B45"
-                  tick={{ fill: "#F5F1E8", fontSize: 12 }}
-                />
-                <Tooltip
-                  contentStyle={{
-                    backgroundColor: "#121B2E",
-                    border: "1px solid #1C2B45",
-                    borderRadius: 8,
-                    color: "#F5F1E8",
-                  }}
-                />
-                <Line
-                  type="monotone"
-                  dataKey="score"
-                  stroke="#E8973B"
-                  strokeWidth={2}
-                  dot={{ fill: "#E8973B", r: 5 }}
-                  activeDot={{ r: 7, fill: "#E8973B" }}
-                />
-              </LineChart>
-            </ResponsiveContainer>
+        <div className="mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="glass-card relative overflow-hidden rounded-xl border-l-[3px] border-l-saffron p-5">
+            <div className="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-saffron/40 to-transparent" />
+            <p className="type-label text-saffron/70">India&apos;s Rank</p>
+            <p className="mt-2 type-number-xl text-saffron">
+              {data.india.rank != null ? (
+                <AnimatedNumber value={data.india.rank} prefix="#" duration={800} className="type-number-xl text-saffron" />
+              ) : (
+                "N/A"
+              )}
+            </p>
+            {data.india.rank != null && (
+              <ScoreBar value={Math.max(5, 100 - Math.min(data.india.rank, 100))} label="Global position" className="mt-3" />
+            )}
           </div>
-          <p className="mt-3 text-xs text-paper/30">
-            Historical data shown for illustration. Source data covers a single
-            reference year.
-          </p>
+          <div className="glass-card relative overflow-hidden rounded-xl border-l-[3px] border-l-emerald p-5">
+            <div className="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-emerald/40 to-transparent" />
+            <p className="type-label text-emerald/70">India&apos;s Score</p>
+            <p className="mt-2 type-number-xl text-emerald">
+              {data.india.score != null ? (
+                <AnimatedNumber value={data.india.score} decimals={1} duration={1000} className="type-number-xl text-emerald" />
+              ) : (
+                "N/A"
+              )}
+            </p>
+          </div>
+          <div className="glass-card rounded-xl p-5">
+            <p className="text-xs uppercase tracking-wider text-paper-muted">
+              Source
+            </p>
+            <p className="mt-1 text-sm font-medium text-paper">
+              {data.sourceOrg}
+            </p>
+            {data.sourceUrl && (
+              <SourceBadge organization={data.sourceOrg} url={data.sourceUrl} className="mt-2" />
+            )}
+          </div>
+          <div className="glass-card rounded-xl p-5">
+            <p className="text-xs uppercase tracking-wider text-paper-muted">
+              Confidence
+            </p>
+            <div className="mt-2">
+              <ConfidenceIndicator level={data.confidence as "high" | "medium" | "low"} />
+            </div>
+          </div>
         </div>
 
-        <div className="rounded-xl border border-horizon bg-panel p-6">
-          <h2 className="mb-4 text-lg font-semibold text-paper">
+        {data.sourceOrg && (
+          <InsightPanel
+            indicatorName={data.name}
+            rank={data.india.rank}
+            score={data.india.score}
+            unit={data.unit}
+            sourceOrg={data.sourceOrg}
+            category={data.category}
+          />
+        )}
+
+        {chartData.length > 0 && (
+          <div className="mt-6 mb-8 glass-card rounded-xl p-6">
+            <h2 className="mb-4 type-section text-paper">
+              Historical Trend
+            </h2>
+            <AnnotationLayer
+              annotations={
+                data.historical
+                  .filter((h) => h.year % 10 === 0 && h.score !== null)
+                  .map((h) => ({ year: h.year, text: `${h.year}: Score ${h.score?.toFixed(1)}` }))
+                  .slice(0, 5)
+              }
+            >
+              <div className="h-64">
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart data={chartData}>
+                  <XAxis
+                    dataKey="year"
+                    stroke={chartColors.grid}
+                    tick={{ fill: chartColors.axisText, fontSize: 12 }}
+                  />
+                  <YAxis
+                    stroke={chartColors.grid}
+                    tick={{ fill: chartColors.axisText, fontSize: 12 }}
+                  />
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: chartColors.tooltipBg,
+                      border: `1px solid ${chartColors.tooltipBorder}`,
+                      borderRadius: 8,
+                      color: chartColors.tooltipText,
+                    }}
+                  />
+                  <Line
+                    type="monotone"
+                    dataKey="score"
+                    stroke="#E8973B"
+                    strokeWidth={2}
+                    dot={{ fill: "#E8973B", r: 5 }}
+                    activeDot={{ r: 7, fill: "#E8973B" }}
+                  />
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
+            </AnnotationLayer>
+          </div>
+        )}
+
+        <div className="glass-card rounded-xl p-6">
+          <h2 className="mb-4 type-section text-paper">
             Country Rankings
           </h2>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead>
-                <tr className="border-b border-horizon">
-                  <th className="pb-3 pr-4 font-medium text-paper/40">
+                <tr className="border-b border-horizon/40">
+                  <th className="pb-3 pr-4 text-xs font-medium uppercase tracking-wider text-paper-muted/70">
                     Rank
                   </th>
-                  <th className="pb-3 pr-4 font-medium text-paper/40">
+                  <th className="pb-3 pr-4 text-xs font-medium uppercase tracking-wider text-paper-muted/70">
                     Country
                   </th>
-                  <th className="pb-3 text-right font-medium text-paper/40">
+                  <th className="pb-3 text-right text-xs font-medium uppercase tracking-wider text-paper-muted/70">
                     Score
                   </th>
                 </tr>
@@ -259,44 +359,47 @@ export default function IndicatorPage({
                   <tr
                     key={row.code}
                     className={cn(
-                      "border-b border-horizon/30 transition",
-                      row.code === "IND" ? "bg-saffron/5" : "hover:bg-horizon/20"
+                      "table-row-glow border-b border-horizon/10 transition",
+                      row.code === "IN" ? "bg-saffron/5" : ""
                     )}
                   >
                     <td
                       className={cn(
                         "py-2.5 pr-4 font-mono text-xs",
-                        row.code === "IND"
+                        row.code === "IN"
                           ? "font-bold text-saffron"
-                          : "text-paper/50"
+                          : "text-paper-muted"
                       )}
                     >
-                      {row.rank}
+                      {row.rank ?? "\u2014"}
                     </td>
                     <td
                       className={cn(
                         "py-2.5 pr-4",
-                        row.code === "IND"
+                        row.code === "IN"
                           ? "font-semibold text-saffron"
                           : "text-paper"
                       )}
                     >
-                      {row.name}
-                      {row.code === "IND" && (
-                        <span className="ml-2 text-xs text-saffron/60">
-                          (India)
-                        </span>
-                      )}
+                      <span className="inline-flex items-center gap-2">
+                        <CountryFlag code={row.code} size="sm" />
+                        {row.name}
+                        {row.code === "IN" && (
+                          <span className="text-xs text-saffron/60">
+                            (India)
+                          </span>
+                        )}
+                      </span>
                     </td>
                     <td
                       className={cn(
                         "py-2.5 text-right font-mono",
-                        row.code === "IND"
+                        row.code === "IN"
                           ? "font-semibold text-saffron"
-                          : "text-paper/60"
+                          : "text-paper-muted"
                       )}
                     >
-                      {row.score != null ? row.score.toFixed(1) : "—"}
+                      {row.score != null ? row.score.toFixed(1) : "\u2014"}
                     </td>
                   </tr>
                 ))}
@@ -306,13 +409,61 @@ export default function IndicatorPage({
         </div>
 
         {data.methodology && (
-          <div className="mt-8 rounded-xl border border-horizon bg-panel p-6">
-            <h2 className="mb-3 text-lg font-semibold text-paper">
+          <div className="mt-8 glass-card rounded-xl p-6">
+            <h2 className="mb-3 type-section text-paper">
               Methodology
             </h2>
-            <p className="text-sm leading-relaxed text-paper/60">
+            <p className="text-sm leading-relaxed text-paper-muted">
               {data.methodology}
             </p>
+          </div>
+        )}
+
+        {/* Compare with India */}
+        <div className="mt-6 flex flex-wrap gap-3">
+          <Link
+            href={`/compare?countries=IN`}
+            className="btn-secondary"
+          >
+            <BarChart3 className="h-4 w-4" />
+            Compare with India
+          </Link>
+          {data.sourceUrl && (
+            <a
+              href={data.sourceUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn-secondary"
+            >
+              <ExternalLink className="h-4 w-4" />
+              View Source
+            </a>
+          )}
+        </div>
+
+        {/* Similar Indicators */}
+        {similarIndicators.length > 0 && (
+          <div className="mt-8 glass-card rounded-xl p-6">
+            <h2 className="mb-4 type-section text-paper">Similar Indicators</h2>
+            <div className="grid gap-3 sm:grid-cols-3">
+              {similarIndicators.map((sim) => (
+                <Link
+                  key={sim.slug}
+                  href={`/indicators/${sim.slug}`}
+                  className="glass-card-hover rounded-lg p-4 transition-all"
+                >
+                  <p className="text-sm font-medium text-paper truncate">{sim.name}</p>
+                  <div className="mt-2 flex items-center gap-3">
+                    {sim.rank != null && (
+                      <span className="type-number text-xs text-saffron font-bold">#{sim.rank}</span>
+                    )}
+                    {sim.score != null && (
+                      <span className="text-xs text-paper-muted">{sim.score}</span>
+                    )}
+                  </div>
+                </Link>
+              ))}
+            </div>
           </div>
         )}
       </div>

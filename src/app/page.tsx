@@ -1,39 +1,39 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { prisma } from "@/lib/db";
-import { HeroStats } from "@/components/dashboard/HeroStats";
 import { CategoryCard } from "@/components/dashboard/CategoryCard";
-import { ArrowRight, Globe, BarChart3, Users, Scale } from "lucide-react";
-
-function SkeletonHero() {
-  return (
-    <section className="relative w-full overflow-hidden rounded-2xl border border-horizon/40 bg-panel px-8 py-14 md:px-14 md:py-20">
-      <div className="animate-pulse space-y-4">
-        <div className="h-4 w-24 rounded-full bg-horizon/60" />
-        <div className="h-10 w-3/4 rounded-lg bg-horizon/40" />
-        <div className="h-6 w-48 rounded-lg bg-horizon/40" />
-        <div className="mt-8 h-1 w-full rounded-full bg-horizon/30" />
-      </div>
-    </section>
-  );
-}
+import { HeroGlobe } from "@/components/illustrations/HeroGlobe";
+import { DataIllustration } from "@/components/illustrations/EmptyStates";
+import { ScrollReveal, StaggerContainer } from "@/components/shared/ScrollReveal";
+import { SpotlightCard } from "@/components/shared/SpotlightCard";
+import { SectionDivider } from "@/components/shared/SectionDivider";
+import { AnimatedNumber } from "@/components/shared/AnimatedNumber";
+import {
+  HomeHero,
+  HomeRankDistribution,
+  HomeComparisonSection,
+  HomeQuotes,
+  HomeExtraFeatures,
+  HomeBadges,
+  HomeFeatureCards,
+  heroRankItems,
+} from "@/components/home/HomeSections";
+import { CounterRibbon } from "@/components/shared/CounterRibbon";
+import { ArrowRight, Globe, BarChart3, Users, Scale, Database, BarChart } from "lucide-react";
 
 function SkeletonCategoryGrid() {
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
       {Array.from({ length: 10 }).map((_, i) => (
-        <div
-          key={i}
-          className="animate-pulse rounded-xl border border-horizon/40 bg-panel p-6"
-        >
+        <div key={i} className="rounded-xl border border-horizon/40 bg-panel p-6">
           <div className="flex items-start justify-between">
-            <div className="h-10 w-10 rounded-lg bg-horizon/60" />
-            <div className="h-4 w-8 rounded bg-horizon/40" />
+            <div className="h-10 w-10 rounded-lg shimmer-premium" />
+            <div className="h-4 w-8 rounded shimmer-premium" />
           </div>
-          <div className="mt-4 h-5 w-3/4 rounded bg-horizon/40" />
-          <div className="mt-2 h-4 w-full rounded bg-horizon/30" />
+          <div className="mt-4 h-5 w-3/4 rounded shimmer-premium" />
+          <div className="mt-2 h-4 w-full rounded shimmer-premium" />
           <div className="mt-5 border-t border-horizon/40 pt-4">
-            <div className="h-8 w-16 rounded bg-horizon/40" />
+            <div className="h-8 w-16 rounded shimmer-premium" />
           </div>
         </div>
       ))}
@@ -77,23 +77,31 @@ function QuickStatCard({
   label,
   rank,
   icon,
+  color,
 }: {
   label: string;
   rank: number;
   icon: React.ReactNode;
+  color?: string;
 }) {
   return (
-    <div className="flex items-center gap-3 rounded-xl border border-horizon/40 bg-panel px-4 py-3">
-      <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-horizon/60">
-        {icon}
+    <SpotlightCard
+      className="group glass-card relative overflow-hidden rounded-xl px-5 py-4"
+      glowColor="rgba(232, 151, 59, 0.1)"
+    >
+      <div className="relative z-10 flex items-center gap-4">
+        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-horizon/60 transition-all duration-300 group-hover:bg-saffron/10 group-hover:scale-110">
+          {icon}
+        </div>
+        <div>
+          <span className={`type-number-xl ${color ?? "text-saffron"} glow-text-saffron`}>
+            <AnimatedNumber value={rank} prefix="#" duration={1200} />
+          </span>
+          <p className="mt-0.5 text-xs text-paper-muted">{label}</p>
+        </div>
       </div>
-      <div>
-        <span className="font-heading text-xl font-bold text-saffron">
-          #{rank}
-        </span>
-        <p className="text-xs text-paper-muted">{label}</p>
-      </div>
-    </div>
+      <div className="absolute inset-x-0 bottom-0 h-0.5 meridian-gradient opacity-0 transition-opacity duration-300 group-hover:opacity-60" />
+    </SpotlightCard>
   );
 }
 
@@ -101,102 +109,164 @@ async function CategoriesSection() {
   const categories = await fetchCategories();
 
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+    <StaggerContainer className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
       {categories.map((cat) => (
         <CategoryCard key={cat.slug} {...cat} />
       ))}
-    </div>
+    </StaggerContainer>
   );
 }
 
 export default function HomePage() {
   return (
     <>
-      <main className="flex-1">
-        <section className="mx-auto max-w-7xl px-6 py-12 md:py-16">
-          <div className="mb-4">
-            <span className="inline-block rounded-full bg-saffron/10 px-3 py-1 text-xs font-medium text-saffron">
-              India&apos;s Global Progress Dashboard
-            </span>
+      <main className="flex-1 relative z-10">
+        {/* Hero Section: text + globe side by side */}
+        <section className="relative overflow-hidden">
+          {/* Background gradient mesh */}
+          <div className="pointer-events-none absolute inset-0">
+            <div className="absolute -left-32 top-1/4 h-96 w-96 rounded-full bg-saffron/[0.04] blur-[120px]" />
+            <div className="absolute -right-32 top-1/3 h-80 w-80 rounded-full bg-emerald/[0.03] blur-[100px]" />
           </div>
 
-          <h1 className="max-w-3xl font-heading text-3xl font-bold tracking-tight text-paper md:text-5xl">
-            Where does India stand in the world?
-          </h1>
-          <p className="mt-4 max-w-2xl text-lg leading-relaxed text-paper-muted">
-            Explore how India ranks against the world across economy, society, governance, technology, education, healthcare, and more.
-          </p>
-
-          <Suspense fallback={<SkeletonHero />}>
-            <div className="mt-10">
-              <HeroStats
-                rank={134}
-                score={0.644}
-                indicatorName="Human Development Index"
-                category="Development"
-              />
+          <div className="relative mx-auto max-w-7xl px-6 pt-10 pb-6 md:pt-16 md:pb-10">
+            <div className="grid items-center gap-8 lg:grid-cols-2 lg:gap-12">
+              <HomeHero />
+              <div className="relative flex justify-center lg:justify-end">
+                <ScrollReveal direction="right">
+                  <HeroGlobe />
+                </ScrollReveal>
+              </div>
             </div>
-          </Suspense>
-        </section>
+          </div>
 
-        <section className="mx-auto max-w-7xl px-6 pb-16">
-          <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <QuickStatCard
-              label="GDP (Nominal)"
-              rank={5}
-              icon={<BarChart3 className="h-4 w-4 text-saffron" />}
-            />
-            <QuickStatCard
-              label="Human Development"
-              rank={134}
-              icon={<Users className="h-4 w-4 text-saffron" />}
-            />
-            <QuickStatCard
-              label="Gender Inequality"
-              rank={39}
-              icon={<Scale className="h-4 w-4 text-saffron" />}
-            />
-            <QuickStatCard
-              label="Democracy Index"
-              rank={41}
-              icon={<Globe className="h-4 w-4 text-saffron" />}
-            />
+          {/* Counter ribbon */}
+          <div className="mx-auto max-w-7xl px-6 pb-4">
+            <CounterRibbon items={heroRankItems} />
           </div>
         </section>
 
-        <section className="mx-auto max-w-7xl px-6 pb-20">
-          <div className="mb-8 flex items-end justify-between">
-            <div>
-              <h2 className="font-heading text-2xl font-bold text-paper">
-                Explore by Category
-              </h2>
-              <p className="mt-1 text-sm text-paper-muted">
-                10 thematic areas covering India&apos;s global positioning
-              </p>
+        <SectionDivider />
+
+        {/* Rank Distribution + Quick Stats */}
+        <section className="mx-auto max-w-7xl px-6 py-6">
+          <div className="grid gap-6 lg:grid-cols-5">
+            <div className="lg:col-span-3">
+              <HomeRankDistribution />
+            </div>
+            <div className="lg:col-span-2">
+              <StaggerContainer className="grid grid-cols-2 gap-3">
+                <QuickStatCard label="GDP (Nominal)" rank={5} icon={<BarChart3 className="h-5 w-5 text-saffron" />} />
+                <QuickStatCard label="Human Development" rank={134} icon={<Users className="h-5 w-5 text-saffron" />} />
+                <QuickStatCard label="Innovation" rank={39} icon={<Globe className="h-5 w-5 text-saffron" />} />
+                <QuickStatCard label="Gender Gap" rank={127} icon={<Scale className="h-5 w-5 text-saffron" />} />
+              </StaggerContainer>
             </div>
           </div>
+        </section>
+
+        <SectionDivider />
+
+        {/* Feature Cards */}
+        <section className="mx-auto max-w-7xl px-6 py-6">
+          <ScrollReveal>
+            <h2 className="type-section text-paper mb-4">Everything You Need</h2>
+          </ScrollReveal>
+          <HomeFeatureCards />
+        </section>
+
+        <SectionDivider flip />
+
+        {/* Categories */}
+        <section className="mx-auto max-w-7xl px-6 py-8">
+          <ScrollReveal>
+            <div className="mb-6 flex items-end justify-between">
+              <div>
+                <h2 className="type-section text-paper">
+                  Explore by Category
+                </h2>
+                <p className="mt-3 text-sm text-paper-muted">
+                  10 thematic areas covering India&apos;s global positioning
+                </p>
+              </div>
+              <Link
+                href="/dashboard"
+                className="hidden items-center gap-1.5 text-sm font-medium text-saffron transition-colors hover:text-saffron/80 md:inline-flex"
+              >
+                View all
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+            </div>
+          </ScrollReveal>
 
           <Suspense fallback={<SkeletonCategoryGrid />}>
             <CategoriesSection />
           </Suspense>
         </section>
 
-        <section className="mx-auto max-w-7xl px-6 pb-20">
-          <div className="rounded-2xl border border-horizon/40 bg-panel p-8 text-center md:p-12">
-            <h2 className="font-heading text-2xl font-bold text-paper md:text-3xl">
-              Dive deeper into the data
-            </h2>
-            <p className="mx-auto mt-3 max-w-lg text-sm text-paper-muted">
-              Browse all indicators, compare countries, and track trends across every dimension of India&apos;s progress.
-            </p>
-            <Link
-              href="/dashboard"
-              className="mt-8 inline-flex items-center gap-2 rounded-xl bg-saffron px-6 py-3 font-heading text-sm font-semibold text-ink transition-colors hover:bg-saffron/90"
-            >
-              Explore All Indicators
-              <ArrowRight className="h-4 w-4" />
-            </Link>
+        <SectionDivider />
+
+        {/* Comparison Sliders + Badges */}
+        <section className="mx-auto max-w-7xl px-6 py-6">
+          <ScrollReveal>
+            <h2 className="type-section text-paper mb-4">See How India Compares</h2>
+          </ScrollReveal>
+          <div className="grid gap-6 lg:grid-cols-2">
+            <HomeComparisonSection />
+            <HomeBadges />
           </div>
+        </section>
+
+        <SectionDivider flip />
+
+        {/* Quotes Carousel */}
+        <section className="mx-auto max-w-7xl px-6 py-6">
+          <HomeQuotes />
+        </section>
+
+        <SectionDivider />
+
+        {/* What-If + Email Signup */}
+        <section className="mx-auto max-w-7xl px-6 py-6">
+          <HomeExtraFeatures />
+        </section>
+
+        <SectionDivider flip />
+
+        {/* CTA Section with Data Illustration */}
+        <section className="mx-auto max-w-7xl px-6 py-8">
+          <ScrollReveal>
+            <SpotlightCard
+              className="relative overflow-hidden glass-card rounded-2xl p-8 md:p-14"
+              glowColor="rgba(47, 168, 138, 0.08)"
+            >
+              <div className="absolute inset-0 opacity-[0.03]">
+                <div className="absolute -top-20 -right-20 h-60 w-60 rounded-full bg-saffron blur-3xl" />
+                <div className="absolute -bottom-20 -left-20 h-60 w-60 rounded-full bg-emerald blur-3xl" />
+              </div>
+              <div className="relative z-10 grid items-center gap-8 md:grid-cols-2">
+                <div>
+                  <h2 className="type-section text-paper">
+                    Dive deeper into the data
+                  </h2>
+                  <p className="mt-3 max-w-md text-sm leading-relaxed text-paper-muted">
+                    Browse all indicators, compare countries, and track trends across every dimension of India&apos;s progress.
+                  </p>
+                  <div className="mt-8 flex flex-wrap gap-3">
+                    <Link href="/dashboard" className="btn-primary">
+                      Explore All Indicators <ArrowRight className="h-4 w-4" />
+                    </Link>
+                    <Link href="/compare" className="btn-secondary">
+                      Compare Countries
+                    </Link>
+                  </div>
+                </div>
+                <div className="hidden md:block">
+                  <DataIllustration />
+                </div>
+              </div>
+            </SpotlightCard>
+          </ScrollReveal>
         </section>
       </main>
     </>

@@ -4,6 +4,7 @@ import { useState, useRef, useEffect, useCallback } from "react";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { MessageSquare, Send, X, Bot } from "lucide-react";
 import { cn } from "@/lib/utils";
+import Markdown from "react-markdown";
 
 interface Message {
   role: "user" | "assistant";
@@ -180,7 +181,13 @@ export function Chatbot() {
                         : "bg-horizon/50 text-paper rounded-bl-md"
                     )}
                   >
-                    <p className="whitespace-pre-wrap">{msg.content}</p>
+                    {msg.role === "user" ? (
+                      <p className="whitespace-pre-wrap">{msg.content}</p>
+                    ) : (
+                      <div className="prose prose-invert prose-sm max-w-none prose-p:my-1 prose-headings:my-2 prose-ul:my-1 prose-ol:my-1 prose-li:my-0 prose-strong:text-paper prose-a:text-saffron hover:prose-a:text-saffron/80 prose-code:text-emerald prose-code:bg-horizon/40 prose-code:px-1 prose-code:py-0.5 prose-code:rounded prose-code:text-xs prose-pre:bg-ink/50 prose-pre:border prose-pre:border-horizon/40">
+                        <Markdown>{msg.content}</Markdown>
+                      </div>
+                    )}
                     {msg.sources && msg.sources.length > 0 && (
                       <div className="mt-2 flex flex-wrap gap-1.5 border-t border-horizon/30 pt-2">
                         {msg.sources.map((src, j) => (
