@@ -6,85 +6,107 @@ const prisma = new PrismaClient();
 async function main() {
   console.log("Seeding database...");
 
-  for (const cat of categories) {
-    await prisma.category.upsert({
-      where: { slug: cat.slug },
-      update: {},
-      create: {
-        name: cat.name,
-        slug: cat.slug,
-        icon: cat.icon,
-        description: cat.description,
-      },
-    });
-  }
+  await prisma.category.createMany({
+    data: categories.map((c) => ({
+      name: c.name,
+      slug: c.slug,
+      icon: c.icon,
+      description: c.description,
+    })),
+    skipDuplicates: true,
+  });
   console.log(`Seeded ${categories.length} categories`);
 
-  for (const country of countries) {
-    await prisma.country.upsert({
-      where: { code: country.code },
-      update: {},
-      create: {
-        name: country.name,
-        code: country.code,
-        region: country.region,
-        flag: country.flag,
-      },
-    });
-  }
+  await prisma.country.createMany({
+    data: countries.map((c) => ({
+      name: c.name,
+      code: c.code,
+      region: c.region,
+      flag: c.flag,
+    })),
+    skipDuplicates: true,
+  });
   console.log(`Seeded ${countries.length} countries`);
 
-  for (const indicator of indicators) {
-    const cat = await prisma.category.findUnique({ where: { slug: indicator.categorySlug } });
-    if (!cat) continue;
+  const allCategories = await prisma.category.findMany();
+  const catMap = new Map(allCategories.map((c) => [c.slug, c.id]));
 
-    await prisma.indicator.upsert({
-      where: { slug: indicator.slug },
-      update: {},
-      create: {
-        name: indicator.name,
-        slug: indicator.slug,
-        categoryId: cat.id,
-        sourceOrg: indicator.sourceOrg,
-        sourceUrl: indicator.sourceUrl,
-        methodology: indicator.methodology,
-        unit: indicator.unit,
-        description: indicator.description,
-        higherIsBetter: indicator.higherIsBetter,
-      },
+  const indicatorsData = indicators
+    .map((ind) => {
+      const catId = catMap.get(ind.categorySlug);
+      if (!catId) return null;
+      return {
+        name: ind.name,
+        slug: ind.slug,
+        categoryId: catId,
+        sourceOrg: ind.sourceOrg,
+        sourceUrl: ind.sourceUrl,
+        methodology: ind.methodology,
+        unit: ind.unit,
+        description: ind.description,
+        higherIsBetter: ind.higherIsBetter,
+      };
+    })
+    .filter(Boolean) as Array<{
+    name: string;
+    slug: string;
+    categoryId: string;
+    sourceOrg: string;
+    sourceUrl: string;
+    methodology: string | null;
+    unit: string | null;
+    description: string | null;
+    higherIsBetter: boolean;
+  }>;
+
+  await prisma.indicator.createMany({
+    data: indicatorsData,
+    skipDuplicates: true,
+  });
+  console.log(`Seeded ${indicatorsData.length} indicators`);
+
+  const allIndicators = await prisma.indicator.findMany({ select: { id: true, slug: true } });
+  const indMap = new Map(allIndicators.map((i) => [i.slug, i.id]));
+
+  const allCountries = await prisma.country.findMany({ select: { id: true, code: true } });
+  const countryMap = new Map(allCountries.map((c) => [c.code, c.id]));
+
+  const valuesToInsert = indicatorValues
+    .map((v) => {
+      const indicatorId = indMap.get(v.indicatorSlug);
+      const countryId = countryMap.get(v.countryCode);
+      if (!indicatorId || !countryId) return null;
+      return {
+        indicatorId,
+        countryId,
+        rank: v.rank,
+        score: v.score,
+        year: v.year,
+        confidence: v.confidence,
+        lastUpdated: v.lastUpdated,
+        notes: v.notes,
+      };
+    })
+    .filter(Boolean) as Array<{
+    indicatorId: string;
+    countryId: string;
+    rank: number | null;
+    score: number | null;
+    year: number;
+    confidence: string;
+    lastUpdated?: string;
+    notes?: string;
+  }>;
+
+  const BATCH_SIZE = 100;
+  for (let i = 0; i < valuesToInsert.length; i += BATCH_SIZE) {
+    const batch = valuesToInsert.slice(i, i + BATCH_SIZE);
+    await prisma.indicatorValue.createMany({
+      data: batch,
+      skipDuplicates: true,
     });
   }
-  console.log(`Seeded ${indicators.length} indicators`);
-
-  let valueCount = 0;
-  for (const value of indicatorValues) {
-    const indicator = await prisma.indicator.findUnique({ where: { slug: value.indicatorSlug } });
-    const country = await prisma.country.findUnique({ where: { code: value.countryCode } });
-    if (!indicator || !country) continue;
-
-    await prisma.indicatorValue.upsert({
-      where: {
-        indicatorId_countryId_year: {
-          indicatorId: indicator.id,
-          countryId: country.id,
-          year: value.year,
-        },
-      },
-      update: {},
-      create: {
-        indicatorId: indicator.id,
-        countryId: country.id,
-        rank: value.rank,
-        score: value.score,
-        year: value.year,
-        confidence: value.confidence,
-        lastUpdated: value.lastUpdated,
-        notes: value.notes,
-      },
-    });
-    valueCount++;
-  }
-  console.log(`Seeded ${valueCount} indicator values`);
+  console.log(`Seeded ${valuesToInsert.length} indicator values`);
   console.log("Seeding complete!");
 }
 
