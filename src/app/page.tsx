@@ -21,6 +21,8 @@ import {
 import { CounterRibbon } from "@/components/shared/CounterRibbon";
 import { ArrowRight, Globe, BarChart3, Users, Scale, Database, BarChart } from "lucide-react";
 
+export const dynamic = "force-dynamic";
+
 function SkeletonCategoryGrid() {
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
@@ -42,35 +44,39 @@ function SkeletonCategoryGrid() {
 }
 
 async function fetchCategories() {
-  const categories = await prisma.category.findMany({
-    include: {
-      indicators: {
-        include: {
-          values: {
-            where: { country: { code: "IN" } },
-            orderBy: { year: "desc" },
-            take: 1,
+  try {
+    const categories = await prisma.category.findMany({
+      include: {
+        indicators: {
+          include: {
+            values: {
+              where: { country: { code: "IN" } },
+              orderBy: { year: "desc" },
+              take: 1,
+            },
           },
         },
       },
-    },
-    orderBy: { name: "asc" },
-  });
+      orderBy: { name: "asc" },
+    });
 
-  return categories.map((cat) => {
-    const ranks = cat.indicators
-      .flatMap((ind) => ind.values.map((v) => v.rank).filter((r): r is number => r !== null));
-    const avgRank = ranks.length > 0 ? Math.round(ranks.reduce((a, b) => a + b, 0) / ranks.length) : 0;
-    return {
-      name: cat.name,
-      slug: cat.slug,
-      icon: cat.icon ?? "globe",
-      description: cat.description ?? "",
-      avgRank,
-      indicatorCount: cat.indicators.length,
-      trend: "flat" as const,
-    };
-  });
+    return categories.map((cat) => {
+      const ranks = cat.indicators
+        .flatMap((ind) => ind.values.map((v) => v.rank).filter((r): r is number => r !== null));
+      const avgRank = ranks.length > 0 ? Math.round(ranks.reduce((a, b) => a + b, 0) / ranks.length) : 0;
+      return {
+        name: cat.name,
+        slug: cat.slug,
+        icon: cat.icon ?? "globe",
+        description: cat.description ?? "",
+        avgRank,
+        indicatorCount: cat.indicators.length,
+        trend: "flat" as const,
+      };
+    });
+  } catch {
+    return [];
+  }
 }
 
 function QuickStatCard({
