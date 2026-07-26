@@ -36,6 +36,7 @@ const linkGroups = [
     title: "Learn",
     color: "saffron",
     links: [
+      { label: "Report Generator", href: "/report-generator", icon: null },
       { label: "Methodology", href: "/methodology", icon: null },
       { label: "API Docs", href: "/api-docs", icon: null },
       { label: "Data Health", href: "/data-status", icon: null },

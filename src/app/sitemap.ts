@@ -8,6 +8,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { path: "/explorer", priority: 0.8 },
     { path: "/compare", priority: 0.8 },
     { path: "/simulator", priority: 0.8 },
+    { path: "/report-generator", priority: 0.8 },
     { path: "/compare-presets", priority: 0.7 },
     { path: "/search", priority: 0.7 },
     { path: "/map", priority: 0.7 },
