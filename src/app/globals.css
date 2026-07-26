@@ -351,8 +351,8 @@ html.light .shimmer-premium {
     opacity: 1;
   }
 
-  /* === PREMIUM SKELETON SHIMMER === */
-  .shimmer-premium {
+/* === PREMIUM SKELETON SHIMMER === */
+.shimmer-premium {
     background: linear-gradient(
       90deg,
       var(--panel) 0%,
@@ -362,7 +362,63 @@ html.light .shimmer-premium {
       var(--panel) 100%
     );
     background-size: 200% 100%;
-    animation: shimmer 2s ease-in-out infinite;
+    animation: shimmer 1.8s ease-in-out infinite;
+    border-radius: inherit;
+  }
+
+  /* === AI SHIMMER BORDER === */
+  .ai-shimmer-border {
+    position: relative;
+    overflow: hidden;
+  }
+  .ai-shimmer-border::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1px;
+    background: linear-gradient(
+      135deg,
+      #E8973B 0%,
+      #2FA88A 25%,
+      transparent 50%,
+      #2FA88A 75%,
+      #E8973B 100%
+    );
+    background-size: 400% 400%;
+    animation: ai-shimmer-rotate 6s ease-in-out infinite;
+    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  /* === HOVER LIFT UTILITIES === */
+  .hover-lift {
+    transition: transform 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94),
+                box-shadow 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  }
+  .hover-lift:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 16px 48px rgba(0, 0, 0, 0.25);
+  }
+
+  /* === FOCUS RING UTILITY === */
+  .focus-ring {
+    transition: outline-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  .focus-ring:focus-visible {
+    outline: 2px solid #E8973B;
+    outline-offset: 3px;
+    box-shadow: 0 0 0 6px rgba(232, 151, 59, 0.12);
+  }
+
+  /* === SECTION SPACING === */
+  .section-gap {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
   }
 
   /* === TEXT REVEAL MASK === */
@@ -653,12 +709,13 @@ html.light .shimmer-premium {
 .glass-card-hover {
   position: relative;
   transition: all 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  will-change: transform;
 }
 .glass-card-hover:hover {
   background: color-mix(in srgb, var(--panel) 75%, transparent);
   border-color: color-mix(in srgb, var(--saffron) 25%, transparent);
-  box-shadow: 0 12px 48px rgba(0, 0, 0, 0.35), 0 0 40px rgba(232, 151, 59, 0.06);
-  transform: translateY(-3px);
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.35), 0 0 40px rgba(232, 151, 59, 0.08);
+  transform: translateY(-4px);
 }
 .glass-card-hover::after {
   content: "";
@@ -698,6 +755,12 @@ html.light .shimmer-premium {
   border-color: color-mix(in srgb, var(--saffron) 50%, transparent);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--saffron) 10%, transparent), 0 0 30px color-mix(in srgb, var(--saffron) 8%, transparent);
   background: color-mix(in srgb, var(--panel) 95%, transparent);
+}
+
+@keyframes ai-shimmer-rotate {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
 }
 
 /* === GRADIENT TEXT ANIMATION === */
@@ -801,5 +864,15 @@ html.light .shimmer-premium {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+  .ai-shimmer-border::before {
+    animation: none !important;
+    opacity: 0.5;
+  }
+  .card-premium::before {
+    animation: none !important;
+  }
+  .glow-border::before {
+    animation: none !important;
   }
 }

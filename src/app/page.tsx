@@ -27,15 +27,15 @@ function SkeletonCategoryGrid() {
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
       {Array.from({ length: 10 }).map((_, i) => (
-        <div key={i} className="rounded-xl border border-horizon/40 bg-panel p-6">
+        <div key={i} className="rounded-xl border border-horizon/40 bg-panel p-6" style={{ animationDelay: `${i * 80}ms` }}>
           <div className="flex items-start justify-between">
-            <div className="h-10 w-10 rounded-lg shimmer-premium" />
-            <div className="h-4 w-8 rounded shimmer-premium" />
+            <div className="h-10 w-10 rounded-lg shimmer-premium" style={{ animationDelay: `${i * 80}ms` }} />
+            <div className="h-4 w-8 rounded shimmer-premium" style={{ animationDelay: `${i * 80 + 40}ms` }} />
           </div>
-          <div className="mt-4 h-5 w-3/4 rounded shimmer-premium" />
-          <div className="mt-2 h-4 w-full rounded shimmer-premium" />
+          <div className="mt-4 h-5 w-3/4 rounded shimmer-premium" style={{ animationDelay: `${i * 80 + 60}ms` }} />
+          <div className="mt-2 h-4 w-full rounded shimmer-premium" style={{ animationDelay: `${i * 80 + 80}ms` }} />
           <div className="mt-5 border-t border-horizon/40 pt-4">
-            <div className="h-8 w-16 rounded shimmer-premium" />
+            <div className="h-8 w-16 rounded shimmer-premium" style={{ animationDelay: `${i * 80 + 100}ms` }} />
           </div>
         </div>
       ))}
@@ -135,7 +135,7 @@ export default function HomePage() {
             <div className="absolute -right-32 top-1/3 h-80 w-80 rounded-full bg-emerald/[0.03] blur-[100px]" />
           </div>
 
-          <div className="relative mx-auto max-w-7xl px-6 pt-10 pb-6 md:pt-16 md:pb-10">
+          <div className="relative mx-auto max-w-7xl px-6 pt-10 pb-2 md:pt-16 md:pb-4">
             <div className="grid items-center gap-8 lg:grid-cols-2 lg:gap-12">
               <HomeHero />
               <div className="relative flex justify-center lg:justify-end">

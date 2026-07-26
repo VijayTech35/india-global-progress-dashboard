@@ -78,7 +78,7 @@ export function AISummary({ indicators, codes }: AISummaryProps) {
 
   return (
     <motion.div
-      className="glass-card meridian-gradient relative overflow-hidden rounded-2xl p-6"
+      className="glass-card ai-shimmer-border meridian-gradient relative overflow-hidden rounded-2xl p-6"
       variants={stagger}
       initial="hidden"
       animate="visible"
