@@ -15,6 +15,7 @@ const navItems = [
   { href: "/dashboard", label: "Dashboard" },
   { href: "/compare", label: "Compare" },
   { href: "/map", label: "Map" },
+  { href: "/simulator", label: "Simulator" },
   { href: "/explorer", label: "Explorer" },
 ];
 

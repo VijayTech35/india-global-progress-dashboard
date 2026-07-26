@@ -194,7 +194,7 @@ export function HomeFeatureCards() {
     { icon: <Globe className="h-6 w-6 text-emerald" />, title: "30+ Countries", desc: "Compare India against global peers", href: "/compare" },
     { icon: <TrendingUp className="h-6 w-6 text-saffron" />, title: "Trend Alerts", desc: "Track rank changes year-over-year", href: "/trends" },
     { icon: <Trophy className="h-6 w-6 text-emerald" />, title: "Presets", desc: "BRICS vs G7, Nordic Model, and more", href: "/compare-presets" },
-    { icon: <Zap className="h-6 w-6 text-saffron" />, title: "AI Insights", desc: "Ask questions about India's data", href: "/dashboard" },
+    { icon: <Zap className="h-6 w-6 text-saffron" />, title: "AI Simulator", desc: "Forecast India's future rankings by 2035", href: "/simulator" },
     { icon: <Users className="h-6 w-6 text-emerald" />, title: "Explorer", desc: "Sort, filter, and discover all data", href: "/explorer" },
   ];
 

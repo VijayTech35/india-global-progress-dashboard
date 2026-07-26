@@ -26,6 +26,7 @@ const linkGroups = [
     color: "emerald",
     links: [
       { label: "Trends", href: "/trends", icon: TrendingUp },
+      { label: "Simulator", href: "/simulator", icon: Sparkles },
       { label: "Presets", href: "/compare-presets", icon: Sparkles },
       { label: "Watchlist", href: "/watchlist", icon: Star },
       { label: "Regions", href: "/regions", icon: Globe },

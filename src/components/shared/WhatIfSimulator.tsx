@@ -1,9 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { motion } from "framer-motion";
-import { cn } from "@/lib/utils";
-import { Sparkles, ArrowRight } from "lucide-react";
+import Link from "next/link";
+import { Sparkles, ArrowRight, ExternalLink } from "lucide-react";
 
 interface WhatIfSimulatorProps {
   avgRank: number;
@@ -17,9 +16,18 @@ export function WhatIfSimulator({ avgRank, totalIndicators }: WhatIfSimulatorPro
 
   return (
     <div className="glass-card rounded-2xl p-6">
-      <div className="mb-4 flex items-center gap-2">
-        <Sparkles className="h-4 w-4 text-saffron" />
-        <h3 className="type-label text-saffron">What-If Simulator</h3>
+      <div className="mb-4 flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <Sparkles className="h-4 w-4 text-saffron" />
+          <h3 className="type-label text-saffron">What-If Simulator</h3>
+        </div>
+        <Link
+          href="/simulator"
+          className="flex items-center gap-1 text-[10px] text-saffron/60 hover:text-saffron transition-colors"
+        >
+          Full simulator
+          <ExternalLink className="h-2.5 w-2.5" />
+        </Link>
       </div>
       <p className="text-sm text-paper-muted mb-4">
         If India improved by <span className="font-data text-saffron font-bold">{improvements}</span> ranks across indicators:
