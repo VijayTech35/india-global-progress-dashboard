@@ -53,3 +53,5 @@ prisma/dev.db-journal
 .windsurf/
 .agents/
 skills-lock.json
+
+.vercel

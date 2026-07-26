@@ -9,6 +9,6 @@ export default function robots(): MetadataRoute.Robots {
         disallow: ["/api/", "/watchlist"],
       },
     ],
-    sitemap: "https://india-global-progress-dashboard.vercel.app/sitemap.xml",
+    sitemap: "https://bharatmeridian.in/sitemap.xml",
   };
 }
